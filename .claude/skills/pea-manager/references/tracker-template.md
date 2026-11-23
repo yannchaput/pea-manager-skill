@@ -70,7 +70,7 @@ Positions listed here are **excluded from Phase 3 and Phase 4 analysis**. They r
 - **Nb Shares**: Quantity held
 - **PRU (Prix de Revient Unitaire)**: Average cost basis per share in euros — mandatory for P&L calculation
 - **Strategy**: `short` (trading, weeks-to-months) or `long` (buy and hold, years)
-- **Stop** / **Take-profit**: the order as it stands at the broker, in one of four forms: `{level} € — ordre placé ({validité})`, `{level} € — alerte seule`, `{level} € — à confirmer`, `—`. A `short` row with anything other than `ordre placé` makes the next review open with the order to place.
+- **Stop** / **Take-profit**: the order as it stands at the broker, in one of four forms: `{level} € — ordre placé ({validité})`, `{level} € — alerte seule`, `{level} € — à confirmer`, `—`. A `short` row whose Stop is anything other than `ordre placé` makes the next review open with the stop to place. With the stop placed, the Take-profit is `alerte seule`: Fortuneo refuses a sell limit on shares already under a stop.
 
 ## PRU Update Formula
 
