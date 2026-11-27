@@ -66,8 +66,15 @@ Three files at the project root, each small enough to Read whole. Full templates
 | `TRACKER.md` | Account, Exceptions, Portfolio Composition, Closed Positions, Thesis: the current state of open positions, single source of truth | Overwritten in place |
 | `WATCHLIST.md` | `## Watchlist — Candidats court terme` and `## Watchlist — Candidats long terme` | Overwritten in place |
 | `HISTORY.md` | Dated reviews, performance snapshots, older news cross-checks, sold positions, removed candidates | Append-only; create it if absent |
+| `HISTORY-archive.md` | Sections moved out of `HISTORY.md` when it passes ~50 KB | Appended only by a split; never Read whole, search it by name |
 
-**Every review writes its dated detail to `HISTORY.md`** and leaves in `TRACKER.md` / `WATCHLIST.md` one current line per entry (`Last reviewed` for a position, `Décision` for a candidate), replacing the previous one. An older entry may still carry a `Revue YYYY-MM-DD` line instead: that is the line to replace, with a `Last reviewed` line. Read `HISTORY.md` only when a past review is needed.
+**Every review writes its dated detail to `HISTORY.md`** and leaves in `TRACKER.md` / `WATCHLIST.md` one current line per entry (`Last reviewed` for a position, `Décision` for a candidate), replacing the previous one. An older entry may still carry a `Revue YYYY-MM-DD` line instead: that is the line to replace, with a `Last reviewed` line. Read `HISTORY.md` only when a past review is needed; for a sold position or a removed candidate, search the name in both `HISTORY.md` and `HISTORY-archive.md`.
+
+**Split of `HISTORY.md`** (when it passes ~50 KB, after the review is written):
+1. Move to the end of `HISTORY-archive.md`, verbatim: every `## {Name}` section of a position no longer in Portfolio Composition (sold), every `## {Name} — SOLD` section, and `## Watchlist — notes de scan et candidats retirés`. Create the archive if absent, with a `# PEA History — archive` title.
+2. Keep in `HISTORY.md`: the `## Benchmark` table, the sections of open positions, and the dated `## Revue …` / `## Mise à jour …` sections.
+3. If `HISTORY.md` is still over ~50 KB, also move its oldest dated `## Revue …` sections.
+4. Check that the two files together hold every line the original `HISTORY.md` held, and tell the user what moved.
 
 ### Account Information (key fields)
 

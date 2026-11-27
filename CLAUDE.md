@@ -17,7 +17,7 @@ This repo holds the `pea-manager` skill (`.claude/skills/pea-manager/`), its age
 ## State files (git-ignored, with `docs/`)
 
 - `TRACKER.md` (account, portfolio, thesis), `WATCHLIST.md` (candidates), `HISTORY.md` (append-only: past reviews, sold positions, benchmark).
-- Keep each under ~50 KB so one Read returns the whole file; move old material to `HISTORY.md`, never delete it.
+- Keep each under ~50 KB so one Read returns the whole file; move old material to `HISTORY.md`, never delete it. When `HISTORY.md` itself passes ~50 KB, split it into `HISTORY-archive.md` (procedure in SKILL.md, "Split of `HISTORY.md`"). `HISTORY-archive.md` is git-ignored too.
 
 ## Parallel subagent safety
 
