@@ -179,11 +179,11 @@ Main agent merges, deduplicates, filters (PEA eligibility → mid-cap → moment
 
 #### Phase 4-Long: Long-Term Scan
 
-**Discovery = script + one agent** (step 4-Long.1). Run `python3 scripts/scan_universe.py --bucket large` and dispatch `pea-french-market-research` in parallel. Take fundamentals for the PASS survivors from `yfinance_get_ticker_info`.
+**Discovery = script + one agent** (step 4-Long.1). Run `python3 scripts/scan_universe.py --bucket large` and dispatch `pea-french-market-research` in parallel. The large bucket is never capped: a downtrend or RSI ≥ 70 shows in the note column only, since for buy-and-hold the thesis and valuation decide, and a market pullback is a time to buy. Take fundamentals for the PASS survivors, and for quality names in a pullback, from `yfinance_get_ticker_info`.
 
 | Agent | File | Role | Budget |
 |-------|------|------|--------|
-| `scripts/scan_universe.py` | `assets/universe.json` | Rank the fixed PEA universe (large bucket) by trend-aware LL-01 | 0 API calls (Yahoo) |
+| `scripts/scan_universe.py` | `assets/universe.json` | Rank the fixed PEA universe (large bucket) by LL-01, trend flagged but not capping | 0 API calls (Yahoo) |
 | `pea-french-market-research` | `.claude/agents/pea-french-market-research.md` | Extract French market themes from Boursier.com via Playwright | 0 API calls |
 
 Main agent filters (PEA eligibility → large cap → moat → dividend consistency → valuation → diversification). **Exclude positions in `## Exceptions` from the diversification filter.** Then rank and present (steps 4-Long.2-3). For each candidate: explicitly state *"Why hold this for 5+ years?"*

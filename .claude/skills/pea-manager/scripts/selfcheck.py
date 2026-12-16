@@ -65,4 +65,11 @@ if __name__ == "__main__":
     assert ci.ll01_gate_reason(10, nan, nan, 50, rr=nan) is None
     assert "overbought" in ci.ll01_gate_reason(10, nan, nan, 75, rr=1.5)  # existing reasons keep priority
 
+    # Long-term scan: a downtrend is reported in the note but does not cap the group.
+    fall = [300.0 - i for i in range(250)]
+    bars = {"closes": fall, "opens": fall, "highs": fall, "lows": fall, "volumes": [100] * 250}
+    capped, uncapped = su.evaluate(bars), su.evaluate(bars, cap=False)
+    assert "downtrend" in capped["gate"] and su.group(capped) == "GATED"
+    assert "downtrend" in uncapped["gate"] and su.group(uncapped) != "GATED"
+
     print("OK")

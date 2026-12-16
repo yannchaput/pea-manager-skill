@@ -14,7 +14,8 @@ Usage:
 
 Output: stocks that are neither an open position nor an active watchlist
 candidate in TRACKER.md / WATCHLIST.md (by ticker or name), grouped PASS (ENTER, no gate),
-WATCH (uptrend, partial confirmations) and GATED (downtrend/overbought).
+WATCH (uptrend, partial confirmations) and GATED (downtrend/overbought). The large
+(long-term) bucket is never GATED: its downtrend/overbought flag stays in the note.
 Survivors still need fundamentals (yfinance info) and the news cross-check.
 
 shortcut: bucket (large/mid) is a hand-assigned index-membership proxy for
@@ -89,9 +90,11 @@ def is_tracked(row, tracker_text, tickers):
     return re.search(r"\b" + re.escape(fold(row["name"])) + r"\b", fold(tracker_text)) is not None
 
 
-def evaluate(bars):
+def evaluate(bars, cap=True):
     """Score one stock's bars with the same rules as `compute_indicators.py --mode dd`.
 
+    cap=False (long-term bucket) still reports the gate reason in the note but does not
+    cap ENTER at WATCH: for a buy-and-hold candidate the thesis decides, not the trend.
     Returns a dict, or None if the history is too short for the indicators."""
     closes, highs, lows, vols = bars["closes"], bars["highs"], bars["lows"], bars["volumes"]
     if len(closes) < 60:
@@ -103,9 +106,10 @@ def evaluate(bars):
     sma50, sma200 = ci.sma(closes, 50)[-1], ci.sma(closes, 200)[-1]
     gate = ci.ll01_gate_reason(price, sma50, sma200, rsi)
     conf, atr_pass, rec, _ = ci.score_ll01(
-        closes, bars["opens"], vols, macd_hist, cross_type, cross_bars, atr_pct, gate_reason=gate)
+        closes, bars["opens"], vols, macd_hist, cross_type, cross_bars, atr_pct,
+        gate_reason=gate if cap else None)
     ret_3m = ci.change_pct(closes, 63)
-    return dict(price=price, rsi=rsi, conf=conf, atr_pass=atr_pass, rec=rec, gate=gate,
+    return dict(price=price, rsi=rsi, conf=conf, atr_pass=atr_pass, rec=rec, gate=gate, capped=cap,
                 ret_3m=ret_3m, off_high=(price / max(closes) - 1) * 100,
                 above_sma200=None if math.isnan(sma200) else price > sma200)
 
@@ -113,14 +117,14 @@ def evaluate(bars):
 def scan_one(row):
     """Fetch and evaluate one universe row; returns (row, result|None, error|None)."""
     try:
-        return row, evaluate(fetch_bars(row["ticker"])), None
+        return row, evaluate(fetch_bars(row["ticker"]), cap=row["bucket"] != "large"), None
     except RuntimeError as e:
         return row, None, str(e)
 
 
 def group(res):
     """PASS = ENTER without gate; GATED = capped by trend/overbought; else WATCH."""
-    if res["gate"]:
+    if res["gate"] and res["capped"]:
         return "GATED"
     return "PASS" if res["rec"] == "ENTER" else "WATCH"
 
