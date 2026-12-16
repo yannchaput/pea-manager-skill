@@ -213,7 +213,7 @@ When the main agent needs technical due diligence on a candidate before entry, d
 Agent(subagent_type="pea-dd-analyst", prompt="Due diligence on {TICKER} for PEA {short/long} entry. Entry ~{€X}, target {€Y}, stop {€Z}.")
 ```
 
-The DD agent returns a `DUE DILIGENCE:` block with support/resistance, trend analysis, R/R ratio, and automated LL-01 scoring. The main agent combines this with the news cross-check (two `pea-news-check` agents, sources `tradingview` and `investir`) to make the final buy/skip decision.
+The DD agent returns a `DUE DILIGENCE:` block with support/resistance, trend analysis, R/R ratio, and automated LL-01 scoring. The main agent combines this with the news cross-check (two `pea-news-check` agents: `tradingview` and the listing's second source, `investir` for `.PA`, `boerse-frankfurt` for `.DE`, `reuters` otherwise) to make the final buy/skip decision.
 
 **Key differences from `pea-price-analyst`:**
 - No P&L or tax computation (no position yet)

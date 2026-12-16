@@ -44,7 +44,7 @@ If intent is ambiguous: *"Voulez-vous une revue complète (Phase 3), une recherc
 | **3.1+3.2** | Price fetch + technical indicators | One `pea-price-analyst` agent per position |
 | **4-Short.1** | `scripts/scan_universe.py` (Bash, no agent) + `pea-french-market-research` | Script for discovery, one agent for French themes |
 | **4-Long.1** | `scripts/scan_universe.py` (Bash, no agent) + `pea-french-market-research` | Script for discovery, one agent for French themes |
-| **Entry checklist** | TradingView news + Investir news + `pea-dd-analyst` | One `pea-news-check` agent per source, dd-analyst per ticker |
+| **Entry checklist** | TradingView news + second news source (by listing) + `pea-dd-analyst` | One `pea-news-check` agent per source, dd-analyst per ticker |
 
 **Each subagent returns structured output** — the main agent synthesizes, never the subagent. Agent definitions live in `.claude/agents/`. See [`references/workflow-phases.md`](references/workflow-phases.md) for dispatch recipes and how to invoke each agent.
 
@@ -192,19 +192,19 @@ Main agent filters (PEA eligibility → large cap → moat → dividend consiste
 
 **Full procedures**: [`references/workflow-phases.md`](references/workflow-phases.md).
 
-**For the mandatory entry checklist** (LL-01), dispatch two `pea-news-check` agents in parallel for the target ticker, one with source `tradingview` and one with source `investir` (`.claude/agents/pea-news-check.md`), before the main agent synthesizes the buy/skip decision.
+**For the mandatory entry checklist** (LL-01), dispatch two `pea-news-check` agents in parallel for the target ticker, one with source `tradingview` and one with the listing's second source: `investir` for Paris (`.PA`), `boerse-frankfurt` for Frankfurt/Xetra (`.DE`), `reuters` for any other exchange (`.claude/agents/pea-news-check.md`), before the main agent synthesizes the buy/skip decision.
 
 ## Mandatory Entry Checklist (LL-01)
 
 **Before recommending ANY `short` strategy buy, verify ALL of:**
 
-- [ ] **Diagnose the drop**: Why is it falling? Check both TradingView AND Investir Les Echos for profit warnings, guidance cuts, management departures, or sector shocks. If structural → NOT a buying opportunity.
+- [ ] **Diagnose the drop**: Why is it falling? Check both TradingView AND the second source (Investir for Paris, Börse Frankfurt for `.DE`, Reuters elsewhere) for profit warnings, guidance cuts, management departures, or sector shocks. If structural → NOT a buying opportunity.
 - [ ] **≥2 technical confirmations** (as scored by `compute_indicators.py --mode dd`): RSI back above 30 after being ≤ 30 within the last 10 bars, MACD bullish crossover (daily) within the last 10 bars with the histogram still positive, a green candle with volume >1.5× its prior 20-day avg among the last 3 bars, or last close above the 5-day EMA. Never enter on "it looks cheap" alone.
 - [ ] **ATR check**: Compute 14-day ATR. Price alert distance ≥ 1.5× ATR. If 1.5× ATR > 10% of entry price → reduce size or skip.
 - [ ] **Risk/reward ≥ 2** at the planned entry, target and stop (the `R/R:` line of the DD output). Below 2 the script caps the recommendation at WATCH: no entry, not even a first third.
 - [ ] **Results date known and more than 5 sessions away.** If the company reports within 5 sessions, no new `short` entry until after the release; a results date is a gap risk, not a catalyst to buy ahead of.
 - [ ] **Scale in**: ⅓ at first confirmation, ⅓ after support holds 3+ days, ⅓ on breakout above key MA.
-- [ ] **News cross-check**: TradingView (English Reuters/Quartr) + Investir (French AFP/Agefi/Reuters) — both mandatory. See News Sources below.
+- [ ] **News cross-check**: TradingView (English Reuters/Quartr) + the second source by listing: Investir (Paris, French AFP/Agefi/Reuters), Börse Frankfurt (`.DE`, German dpa-AFX, analyst flashes, ad-hoc) or Reuters (other exchanges) — both mandatory. See News Sources below.
 - [ ] **Stop placed** (*ordre à seuil de déclenchement*) at ≥ 1.5× ATR below entry as soon as the buy fills, plus a price alert at the same level. Tag the position as ⚠️ WATCH and review daily while it is active.
 
 Full case study (Alten, June 2026): [`references/lessons-learned.md`](references/lessons-learned.md).
@@ -220,16 +220,18 @@ Decision table — full procedures: [`references/news-sources.md`](references/ne
 | "French market mood today?" | Boursier.com fil info |
 | "Analyst rating changes on {ticker}?" | 1. Investir 2. Boursier.com |
 | "Quick English backup for large cap?" | EODHD / Yahoo (API, no Playwright) |
-| "Full due diligence before short entry?" | **TradingView + Investir — both mandatory** |
+| "Full due diligence before short entry?" | **TradingView + second source by listing (Investir / Börse Frankfurt / Reuters) — both mandatory** |
+| "News on a German (`.DE`) stock?" | Börse Frankfurt (Investir does not cover Xetra) |
+| "News on a stock listed outside Paris and Frankfurt?" | Reuters (headlines and teasers; bodies need a subscription) |
 
-Key constraints: French sites (Fortuneo, Zonebourse) block WebFetch — use Playwright. Investir has cookie wall; headlines + first paragraphs are free. Each Playwright check: 15-35s. Close your own tab after (never `browser_close()` with other Playwright agents running — see the concurrency rule in `news-sources.md`).
+Key constraints: French sites (Fortuneo, Zonebourse) block WebFetch — use Playwright. Investir and Börse Frankfurt have cookie banners: read behind them, never click. Reuters answers HTTP 401 but renders headlines in Playwright (WebFetch is blocked). Each Playwright check: 15-35s. Close your own tab after (never `browser_close()` with other Playwright agents running — see the concurrency rule in `news-sources.md`).
 
 ## Data Sources
 
 - **yfinance (yfmcp)**: Phase 3 only — price history, ticker info, news. Do NOT use for Phase 4 opportunity discovery (screener/search are US-centric and return near-zero European results).
 - **Yahoo chart API (free, no key)**: `compute_indicators.py --fetch` and `scan_universe.py` go through `scripts/fetch_ohlcv.py`, which hits `query1.finance.yahoo.com/v8/finance/chart/{TICKER}?range=1y&interval=1d` over plain HTTP and returns clean JSON OHLCV for European tickers — the primary free source for indicator data (Phase 3 and Phase 4 candidate enrichment). No daily quota. Use it instead of generating throwaway parsers.
 - **EODHD (eodhd-mcp)**: Free plan = **20 calls/day shared across ALL agents**. Free tools: `resolve_ticker`, `get_live_price_data`, `get_historical_stock_prices`, `get_company_news`, `get_stocks_from_search`. **Paid (403 on free plan — do NOT call): `stock_screener`, `get_fundamentals_data`, `get_technical_indicators`, `get_bulk_fundamentals`.** Compute indicators via `scripts/compute_indicators.py` instead.
-- **Playwright**: Phase 4 — French market research via Boursier.com (sector rotations, analyst recos, fil info). Also used for entry checklist (TradingView + Investir). Each check: 15-35s.
+- **Playwright**: Phase 4 — French market research via Boursier.com (sector rotations, analyst recos, fil info). Also used for entry checklist (TradingView + Investir, Börse Frankfurt or Reuters by listing). Each check: 15-35s.
 - **Stooq**: Do NOT use — now gated behind a JavaScript proof-of-work challenge; returns HTML instead of CSV to plain `curl`/`urllib`.
 - **finance-trading-expert skill**: Always invoke via `Skill(skill="finance-trading-expert")` for indicator formulas and interpretation frameworks.
 - **Alpaca**: Do NOT use — US-market only, irrelevant for PEA.

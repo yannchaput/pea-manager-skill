@@ -127,6 +127,35 @@ Investir headlines revealed the same structural decline pattern as TradingView, 
 
 ---
 
+## Secondary for Frankfurt/Xetra stocks: Börse Frankfurt (via Playwright) — German, per-ticker, free
+
+Investir covers Euronext Paris only, so for a `.DE` stock the second source is Börse Frankfurt (Deutsche Börse's public site).
+
+**URL**: `https://live.deutsche-boerse.com/equity/{ISIN}/news`, which redirects to the stock's page (`/equity/infineon-technologies-ag/news`). The `boerse-frankfurt.de` address redirects there too.
+
+| Section | Content | Utility |
+|---------|---------|---------|
+| **News about {company}** | dpa-AFX wires ("AKTIE IM FOKUS", "ROUNDUP"), dated | Main signal source |
+| **Analyst announcements** | "ANALYSE-FLASH" items: broker, rating, target change | Target cuts and downgrades |
+| **Ad-hoc reports / Press releases** | EQS and OTS issuer releases, directors' dealings (EQS-DD) | Guidance changes, insider sales |
+| **Investor relation events** | Next results dates, AGM | The results-date check of LL-01 |
+
+- Text is server-rendered only in a browser: plain WebFetch gets the page with empty news widgets ("Keine News verfügbar").
+- Mostly German. Dates are `DD/MM/YYYY`; a bare time means today.
+
+---
+
+## Secondary for other exchanges: Reuters (via Playwright) — English, per-ticker, headlines only
+
+For stocks listed outside Paris and Frankfurt (Amsterdam, Brussels, Madrid, Milan, Helsinki, Lisbon…).
+
+**URL**: `https://www.reuters.com/markets/companies/{RIC}/`. The RIC often equals the Yahoo ticker (`ASML.AS`, `BBVA.MC`); when it does not (Infineon: `IFXGn.DE`), the page has no "Latest News" block, so fall back to `https://www.reuters.com/site-search/?query={NAME}&sort=newest`.
+
+- The server answers HTTP 401 but Playwright still renders dated headlines and teasers. WebFetch is refused outright.
+- Article bodies need a subscription. Many items are market wraps that only mention the stock.
+
+---
+
 ## Tertiary: Boursier.com (via Playwright) — French, market-level, free
 
 Boursier.com provides French-language market sentiment and analyst recommendations. Per-ticker news is limited, but the fil info and analyst recos sections are useful for broad market context.
@@ -168,4 +197,4 @@ Use these for quick English-language checks via API (no Playwright needed). They
 - **TradingView**: English-only. No French-language context.
 - **Playwright adds latency**: Each check takes ~15-25 seconds. For a full portfolio review, budget ~5 minutes extra if checking all positions. Investir check with actualités sub-page takes ~25-35 seconds.
 - **Always close your own tab** after each check to avoid resource leaks (`browser_tabs(action="close")`, or `p.close()` in the private-handle recipe). Never `browser_close()` while another Playwright agent may be running: it closed every agent's tabs in testing.
-- **No single source covers everything**: Investir = best French per-ticker. TradingView = best English per-ticker. Boursier.com = best French market sentiment. EODHD/Yahoo = quick API backup. Use all four for a complete picture.
+- **No single source covers everything**: Investir = best French per-ticker (Paris only). Börse Frankfurt = per-ticker for `.DE`. Reuters = headlines for other exchanges. TradingView = best English per-ticker. Boursier.com = best French market sentiment. EODHD/Yahoo = quick API backup. Use all four for a complete picture.
