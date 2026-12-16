@@ -109,9 +109,9 @@ def evaluate(bars, cap=True):
         closes, bars["opens"], vols, macd_hist, cross_type, cross_bars, atr_pct,
         gate_reason=gate if cap else None)
     ret_3m = ci.change_pct(closes, 63)
-    return dict(price=price, rsi=rsi, conf=conf, atr_pass=atr_pass, rec=rec, gate=gate, capped=cap,
-                ret_3m=ret_3m, off_high=(price / max(closes) - 1) * 100,
-                above_sma200=None if math.isnan(sma200) else price > sma200)
+    return {"price": price, "rsi": rsi, "conf": conf, "atr_pass": atr_pass, "rec": rec, "gate": gate, "capped": cap,
+                "ret_3m": ret_3m, "off_high": (price / max(closes) - 1) * 100,
+                "above_sma200": None if math.isnan(sma200) else price > sma200}
 
 
 def scan_one(row):
